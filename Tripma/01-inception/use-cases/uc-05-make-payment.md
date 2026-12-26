@@ -1,5 +1,5 @@
 ---
-artifact_type: business-use-case-specification
+artifact_type: use-case-specification
 status: Frozen
 uc_id: UC-05
 uc_name: "Make Payment"
@@ -36,128 +36,115 @@ The visitor continues from the Tripma seat-selection experience to payment.
 ### Pre-Condition(s)
 
 PRE-1: The current Tripma checkout context is available.
-
 PRE-2: The payment experience can access the context prepared by the preceding booking steps.
 
 ### Post-Condition(s)
 
 POST-1: When checkout succeeds, Tripma makes a booking-confirmation context available to the success experience.
-
 POST-2: Tripma associates the completed checkout with the applicable visitor context.
-
 POST-3: When checkout cannot be completed, Tripma keeps the visitor in the payment experience and reports the outcome.
 
 ### Basic Flow
 
-1. Tripma opens the payment experience for the current checkout.
-2. Tripma presents the available payment and supporting checkout controls.
-3. The visitor chooses a payment path and supplies the requested information.
-4. The visitor completes the billing-address option offered by the experience.
-5. Tripma evaluates the current checkout form according to the Business Rules of this use case.
-6. The visitor chooses Confirm and pay.
-7. Tripma presents the processing state.
-8. Tripma submits the checkout request through API-BOOKING-CREATE.
-9. The checkout service evaluates the request and current booking contexts according to the Business Rules.
-10. The checkout service processes the selected payment path.
-11. The booking service completes the booking operation.
-12. API-BOOKING-CREATE returns the booking-confirmation response.
-13. Tripma makes the confirmation context available to the current workflow.
-14. If an authenticated save-card intent was recorded, Tripma invokes UC-13 — Save Payment Method with the completed booking reference.
-15. Tripma opens the booking-success experience.
+Flow ID: BF-1
+
+BF-1.1: Tripma opens the payment experience for the current checkout.
+BF-1.2: Tripma presents the available payment and supporting checkout controls.
+BF-1.3: The visitor chooses a payment path and supplies the requested information.
+BF-1.4: The visitor completes the billing-address option offered by the experience.
+BF-1.5: Tripma evaluates the current checkout form.
+BF-1.6: The visitor chooses Confirm and pay.
+BF-1.7: Tripma presents the processing state.
+BF-1.8: Tripma submits the checkout request through API-BOOKING-CREATE.
+BF-1.9: The checkout service evaluates the request and current booking contexts.
+BF-1.10: The checkout service processes the selected payment path.
+BF-1.11: The booking service completes the booking operation.
+BF-1.12: API-BOOKING-CREATE returns the booking-confirmation response.
+BF-1.13: Tripma makes the confirmation context available to the current workflow.
+BF-1.14: If an authenticated save-card intent was recorded, Tripma invokes UC-13 — Save Payment Method with the completed booking reference.
+BF-1.15: Tripma opens the booking-success experience.
 
 ### Alternative Flow
 
 AF-1: Return to seat selection
 
-6a: The visitor chooses Back to seat select.
-
-6b: Tripma returns to the existing seat-selection context.
+6a : The visitor chooses Back to seat select.
+6b : Tripma returns to the existing seat-selection context.
 
 AF-2: Create an account during checkout
 
-3a: The visitor chooses the account-creation option exposed by the payment experience.
-
-3b: Tripma invokes UC-07 — Sign Up.
-
-3c: When UC-07 succeeds, Tripma invokes UC-08 — Sign In for the new account.
-
-3d: When UC-08 succeeds, the authenticated checkout context is restored.
-
-3e: The Basic Flow resumes at step 3.
+3a : The visitor chooses the account-creation option exposed by the payment experience.
+3b : Tripma invokes UC-07 — Sign Up.
+3c : When UC-07 succeeds, Tripma invokes UC-08 — Sign In for the new account.
+3d : When UC-08 succeeds, the authenticated checkout context is restored.
+3e : The Basic Flow resumes at step 3.
 
 AF-3: Save the payment method
 
-3f: The authenticated visitor chooses the save-card option exposed by the payment experience.
-
-3g: Tripma records the save-card intent without creating a saved payment method yet.
-
-3h: The Basic Flow resumes at step 3; UC-13 is invoked only after step 12 has returned a completed booking reference.
+3f : The authenticated visitor chooses the save-card option exposed by the payment experience.
+3g : Tripma records the save-card intent without creating a saved payment method yet.
+3h : The Basic Flow resumes at step 3; UC-13 is invoked only after step 12 has returned a completed booking reference.
 
 AF-4: Use another payment path
 
-3a: The visitor chooses another payment path offered by Tripma.
-
-3b: Tripma presents the corresponding controls.
-
-3c: The Basic Flow resumes at step 3.
+3a : The visitor chooses another payment path offered by Tripma.
+3b : Tripma presents the corresponding controls.
+3c : The Basic Flow resumes at step 3.
 
 AF-5: Use the primary-passenger billing address
 
-4i: The visitor chooses the corresponding billing-address option.
-
-4j: Tripma updates the checkout form according to the Business Rules.
-
-4k: The Basic Flow resumes at step 5.
+4i : The visitor chooses the corresponding billing-address option.
+4j : Tripma updates the checkout form.
+4k : The Basic Flow resumes at step 5.
 
 ### Exception Flow
 
 EF-1: Checkout information requires attention
 
-5a: If the checkout form does not satisfy the Business Rules, Tripma identifies the affected input and does not submit the booking request.
+5a : If the checkout form cannot be accepted, Tripma identifies the affected input and does not submit the booking request.
 
 EF-2: Supporting use case cannot be completed
 
-3a: If an invoked supporting use case does not succeed, Tripma returns to the payment experience with its usable checkout state.
+3a : If an invoked supporting use case does not succeed, Tripma returns to the payment experience with its usable checkout state.
 
 EF-3: Payment is not accepted
 
-10a: If payment processing does not succeed, API-BOOKING-CREATE returns the corresponding payment outcome.
-
-10b: Tripma preserves the usable checkout state and does not open the success experience.
+10a : If payment processing does not succeed, API-BOOKING-CREATE returns the corresponding payment outcome.
+10b : Tripma preserves the usable checkout state and does not open the success experience.
 
 EF-4: Booking context changed
 
-9a: If the current booking contexts can no longer be accepted, API-BOOKING-CREATE returns a conflict outcome.
-
-9b: Tripma directs the visitor to the affected booking step.
+9a : If the current booking contexts can no longer be accepted, API-BOOKING-CREATE returns a conflict outcome.
+9b : Tripma directs the visitor to the affected booking step.
 
 EF-5: Booking operation fails
 
-11a: If the booking operation cannot be completed, Tripma presents a recoverable outcome.
-
-11b: No success experience is opened.
+11a : If the booking operation cannot be completed, Tripma presents a recoverable outcome.
+11b : No success experience is opened.
 
 EF-6: Request cannot be completed
 
-8a: If Tripma cannot complete the request because of a technical failure, it preserves the checkout form and presents a retryable error state.
+8a : If Tripma cannot complete the request because of a technical failure, it preserves the checkout form and presents a retryable error state.
 
 EF-7: Payment method cannot be saved
 
-14a: If UC-13 cannot save the reusable payment method after booking completion, Tripma reports that outcome without reversing the completed booking or payment.
-
-14b: The Basic Flow resumes at step 15.
+14a : If UC-13 cannot save the reusable payment method after booking completion, Tripma reports that outcome without reversing the completed booking or payment.
+14b : The Basic Flow resumes at step 15.
 
 ### Related UI
 
-Tripma payment experience in the booking workflow
+- Payment checkout step (`939:0` Empty payment form, `939:1620` Filled payment form, `926:2` Payment rejected Danger callout).
 
 ### Related API IDs
 
-API-BOOKING-CREATE; API-AUTH-SIGNUP through UC-07; API-AUTH-SIGNIN through UC-08; API-PAYMENT-METHOD-SAVE through UC-13
+API-BOOKING-CREATE.
+API-AUTH-SIGNUP through UC-07.
+API-AUTH-SIGNIN through UC-08.
+API-PAYMENT-METHOD-SAVE through UC-13.
 
 ### Notes
 
-Scope clarification: This use case covers payment authorization and booking completion. UC-07, UC-08, and UC-13 are referenced only as supporting use cases.
+Scope clarification: This use case consumes `tripma.selectedFlightContext`, `tripma.preparedPassengerContext` (from `UC-03`), and `tripma.seatSelectionContext` (from `UC-04`) stored in browser storage, submits the full checkout payload + payment + billing address to `API-BOOKING-CREATE` (`POST /api/booking`), and persists the booking graph atomically. In the local Docker runtime without an external payment gateway, `API-BOOKING-CREATE` processes checkout payments locally using deterministic symmetric encryption (never storing raw card numbers or security codes) and populates `payment_infos.payment_token_encrypted` on `CREDIT_CARD` completion. Upon `HTTP 201` completion (`BF-1.13`), the client stores `{ bookingId, confirmationCode }` (`tripma.lastBookingConfirmation`), clears transient selection/form drafts, invokes `UC-13` (`API-PAYMENT-METHOD-SAVE`) with `{ bookingId, makeDefault: true }` only when an authenticated `CREDIT_CARD` checkout checked `'Save card and create account for later'` (`BF-1.14`, `AF-3`), and opens `/successbooking` (`UC-06`). Preserve captured Figma copy and controls (`'Credit card'`, `'Google Pay'`, `'Apple pay'`, `'Paypal'`, `'Crypto'`, `'Name on card'`, `'Card number'`, `'Expiration date'` `MM/YY` mapped to `YYYY-MM-01`, `'CCV'`, `'Email address or phone number'`, `'Billing address is same as Passenger 1'`, `'Save card and create account for later'`, `'Cancellation policy'`, `'Back to seat select'`, `'Confirm and pay'`). For `AF-2` inline account creation on `/payment`, submit email + password via `API-AUTH-SIGNUP` (exposing an inline `'I agree to the terms and conditions'` consent checkbox and optional `'Send me the latest deal alerts'` toggle required by `UC-07`) followed by `API-AUTH-SIGNIN` before calling `API-BOOKING-CREATE`. When an authenticated session is already active, allow checking `'Save card and create account for later'` (save card intent) without showing guest sign-up fields. Alternative payment tabs (`Google Pay`, `Apple pay`, `Paypal`, `Crypto`) accept a `providerToken` input mapped to `payment.providerToken`. When `Billing address is same as Passenger 1` is unchecked, present street/city/postal/country inputs for `billingAddress`. Social sign-up buttons (`'Sign up with Google'`, `'Continue with Apple'`, `'Continue with Facebook'`) and header/footer links remain design-only.
 
 ## UML Model
 
@@ -183,6 +170,17 @@ enum PaymentStatus {
 
 enum BookingStatus {
   CONFIRMED
+  CANCELLED
+}
+
+enum PassengerType {
+  ADULT
+  MINOR
+}
+
+enum SeatClass {
+  ECONOMY
+  BUSINESS
 }
 
 class User <<Entity>> {
@@ -207,7 +205,13 @@ class PaymentInfo <<Entity>> {
 }
 
 class BillingAddressInputDto <<DTO>> {
-  ' Only the type is referenced by this use case's Business Rules.
+  sameAsPrimaryPassenger: Boolean [1]
+  addressLine1: String [0..1]
+  addressLine2: String [0..1]
+  city: String [0..1]
+  region: String [0..1]
+  postalCode: String [0..1]
+  country: String [0..1]
 }
 
 class PaymentInputDto <<DTO>> {
@@ -219,21 +223,104 @@ class PaymentInputDto <<DTO>> {
   providerToken: String [0..1]
 }
 
+class CheckoutPassengerInputDto <<DTO>> {
+  passengerRef: String [1]
+  passengerType: PassengerType [1]
+  firstName: String [1]
+  middleName: String [0..1]
+  lastName: String [1]
+  suffix: String [0..1]
+  dateOfBirth: Date [1]
+  email: String [0..1]
+  phone: String [0..1]
+  redressNumber: String [0..1]
+  knownTravelerNumber: String [0..1]
+}
+
+class CheckoutBaggageInputDto <<DTO>> {
+  passengerRef: String [1]
+  departingCheckedBags: Integer [1]
+  returningCheckedBags: Integer [0..1]
+}
+
+class CheckoutEmergencyContactInputDto <<DTO>> {
+  usePrimaryPassenger: Boolean [1]
+  firstName: String [1]
+  lastName: String [1]
+  email: String [1]
+  phone: String [1]
+}
+
+class CheckoutSeatAssignmentInputDto <<DTO>> {
+  passengerRef: String [1]
+  flightId: UUID [1]
+  seatId: UUID [1]
+}
+
 class MakePaymentDto <<DTO>> {
+  selectionContextKey: String [1]
+  passengerContextKey: String [1]
   seatSelectionContextKey: String [1]
+  type: Boolean [1]
+  departingFlightId: UUID [1]
+  returningFlightId: UUID [0..1]
+  primaryPassengerRef: String [1]
+  passengers: CheckoutPassengerInputDto [1..*]
+  baggage: CheckoutBaggageInputDto [1..*]
+  emergencyContact: CheckoutEmergencyContactInputDto [1]
+  seatAssignments: CheckoutSeatAssignmentInputDto [1..*]
   payment: PaymentInputDto [1]
   billingAddress: BillingAddressInputDto [1]
 }
 
 class CheckoutContextDto <<DTO>> {
+  selectionContextKey: String [1]
+  passengerContextKey: String [1]
+  seatSelectionContextKey: String [1]
+  type: Boolean [1]
+  departingFlightId: UUID [1]
+  returningFlightId: UUID [0..1]
+  passengers: CheckoutPassengerInputDto [1..*]
+  baggage: CheckoutBaggageInputDto [1..*]
+  emergencyContact: CheckoutEmergencyContactInputDto [1]
+  seatAssignments: CheckoutSeatAssignmentInputDto [1..*]
   totalUpgradeAmount: Decimal [1]
+}
+
+class BookingFlightSummaryDto <<DTO>> {
+  flightId: UUID [1]
+  fromCity: String [1]
+  toCity: String [1]
+  airlineName: String [1]
+  date: DateTime [1]
+  arrivalAt: DateTime [1]
+}
+
+class BookingPassengerSummaryDto <<DTO>> {
+  passengerRef: String [1]
+  firstName: String [1]
+  lastName: String [1]
+}
+
+class BookingSeatSummaryDto <<DTO>> {
+  passengerRef: String [1]
+  flightId: UUID [1]
+  seatNumber: String [1]
+  seatClass: SeatClass [1]
 }
 
 class BookingConfirmationDto <<DTO>> {
   bookingId: UUID [1]
   confirmationCode: String [1]
   status: BookingStatus [1]
+  userId: UUID [0..1]
+  paymentMethod: PaymentMethod [1]
   paymentStatus: PaymentStatus [1]
+  paymentAccountDisplay: String [0..1]
+  departingFlight: BookingFlightSummaryDto [1]
+  returningFlight: BookingFlightSummaryDto [0..1]
+  passengers: BookingPassengerSummaryDto [1..*]
+  seatAssignments: BookingSeatSummaryDto [1..*]
   flightSubtotal: Decimal [1]
   taxesAndFees: Decimal [1]
   baggageFees: Decimal [1]
@@ -262,284 +349,26 @@ class MakePaymentService <<Service>> {
   isCompleteBookingGraph(bookingId: UUID, context: CheckoutContextDto): Boolean {query}
 }
 
+MakePaymentDto "1" *-- "1..*" CheckoutPassengerInputDto : passengers
+MakePaymentDto "1" *-- "1..*" CheckoutBaggageInputDto : baggage
+MakePaymentDto "1" *-- "1" CheckoutEmergencyContactInputDto : emergency contact
+MakePaymentDto "1" *-- "1..*" CheckoutSeatAssignmentInputDto : seat assignments
 MakePaymentDto "1" *-- "1" PaymentInputDto : payment
 MakePaymentDto "1" *-- "1" BillingAddressInputDto : billing address
 MakePaymentDto ..> CheckoutContextDto : resolves
+BookingConfirmationDto "1" *-- "1" BookingFlightSummaryDto : departing
+BookingConfirmationDto "1" *-- "0..1" BookingFlightSummaryDto : returning
+BookingConfirmationDto "1" *-- "1..*" BookingPassengerSummaryDto : passengers
+BookingConfirmationDto "1" *-- "1..*" BookingSeatSummaryDto : seat assignments
 MakePaymentResponseDto "1" *-- "0..1" BookingConfirmationDto : data
 MakePaymentService ..> MakePaymentDto
 MakePaymentService ..> MakePaymentResponseDto
 MakePaymentService ..> CheckoutContextDto
 PaymentInfo --> "1" PaymentStatus : status
 PaymentInputDto --> "1" PaymentMethod : paymentMethod
+BookingConfirmationDto --> "1" PaymentMethod : paymentMethod
 BookingConfirmationDto --> "1" BookingStatus : status
 BookingConfirmationDto --> "1" PaymentStatus : paymentStatus
 
 @enduml
-~~~
-
-## Business Rules
-
-The following rules are authoritative for Prompt E. OCL is preserved where applicable; technical or non-OCL constraints remain authoritative natural-language requirements.
-
-~~~text
-BR-PAY-001 - Current checkout context
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_001_ContextAvailable:
-  not dto.seatSelectionContextKey.oclIsUndefined() and
-  trim(dto.seatSelectionContextKey) <> '' and
-  not checkoutContextFor(dto.seatSelectionContextKey).oclIsUndefined()
-pre BR_PAY_001_ContextLineage:
-  hasConsistentCheckoutLineage(
-    checkoutContextFor(dto.seatSelectionContextKey)
-  )
-
-
-BR-PAY-002 - Guest or authenticated checkout
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_002_CurrentUser:
-  currentUserId.oclIsUndefined() or
-  User.allInstances()->exists(user | user.id = currentUserId)
-
-
-BR-PAY-003 - Supported payment method
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_003_Method:
-  PaymentMethod::allInstances()->includes(dto.payment.paymentMethod)
-
-
-BR-PAY-004 - Credit-card information
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_004_CardFields:
-  dto.payment.paymentMethod = PaymentMethod::CREDIT_CARD implies
-    not dto.payment.nameOnCard.oclIsUndefined() and
-    trim(dto.payment.nameOnCard) <> '' and
-    not dto.payment.cardNumber.oclIsUndefined() and
-    not dto.payment.securityCode.oclIsUndefined() and
-    not dto.payment.expireDate.oclIsUndefined()
-
-
-BR-PAY-005 - Credit-card number
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_005_CardNumber:
-  dto.payment.paymentMethod = PaymentMethod::CREDIT_CARD implies
-    isPaymentCardNumber(dto.payment.cardNumber)
-
-
-BR-PAY-006 - Credit-card security code
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_006_SecurityCode:
-  dto.payment.paymentMethod = PaymentMethod::CREDIT_CARD implies
-    isCardSecurityCode(dto.payment.securityCode)
-
-
-BR-PAY-007 - Credit-card expiration
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_007_Expiration:
-  dto.payment.paymentMethod = PaymentMethod::CREDIT_CARD implies
-    isFutureCardExpiry(dto.payment.expireDate)
-
-
-BR-PAY-008 - Provider payment information
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_008_ProviderToken:
-  dto.payment.paymentMethod <> PaymentMethod::CREDIT_CARD implies
-    not dto.payment.providerToken.oclIsUndefined() and
-    trim(dto.payment.providerToken) <> ''
-
-
-BR-PAY-009 - Billing address
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_009_Address:
-  isBillingAddressValid(
-    dto.billingAddress,
-    checkoutContextFor(dto.seatSelectionContextKey)
-  )
-
-
-BR-PAY-010 - Checkout readiness
-context MakePaymentService::canSubmit(
-  dto : MakePaymentDto,
-  currentUserId : UUID
-) : Boolean
-post BR_PAY_010_Result:
-  result =
-    not dto.seatSelectionContextKey.oclIsUndefined() and
-    trim(dto.seatSelectionContextKey) <> '' and
-    not checkoutContextFor(dto.seatSelectionContextKey).oclIsUndefined() and
-    hasConsistentCheckoutLineage(
-      checkoutContextFor(dto.seatSelectionContextKey)) and
-    (currentUserId.oclIsUndefined() or
-      User.allInstances()->exists(user | user.id = currentUserId)) and
-    PaymentMethod::allInstances()->includes(dto.payment.paymentMethod) and
-    (if dto.payment.paymentMethod = PaymentMethod::CREDIT_CARD then
-       not dto.payment.nameOnCard.oclIsUndefined() and
-       trim(dto.payment.nameOnCard) <> '' and
-       isPaymentCardNumber(dto.payment.cardNumber) and
-       isCardSecurityCode(dto.payment.securityCode) and
-       isFutureCardExpiry(dto.payment.expireDate)
-     else
-       not dto.payment.providerToken.oclIsUndefined() and
-       trim(dto.payment.providerToken) <> ''
-     endif) and
-    isBillingAddressValid(
-      dto.billingAddress,
-      checkoutContextFor(dto.seatSelectionContextKey))
-
-
-BR-PAY-011 - Payment authorization
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-post BR_PAY_011_AuthorizedBeforeConfirmation:
-  result.success implies
-    result.data.paymentStatus = PaymentStatus::COMPLETED and
-    PaymentInfo.allInstances()->one(payment |
-      payment.bookingId = result.data.bookingId and
-      payment.status = PaymentStatus::COMPLETED and
-      payment.amount = result.data.total and
-      payment.currency = result.data.currency and
-      not payment.providerTransactionId.oclIsUndefined() and
-      trim(payment.providerTransactionId) <> '')
-
-
-BR-PAY-012 - Current flight and seat inventory
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_012_Inventory:
-  isCheckoutInventoryAvailable(
-    checkoutContextFor(dto.seatSelectionContextKey)
-  )
-
-
-BR-PAY-013 - Baggage fee total
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-post BR_PAY_013_BaggageFees:
-  result.success implies
-    result.data.baggageFees = baggageFeeTotal(
-      checkoutContextFor(dto.seatSelectionContextKey)
-    )
-
-
-BR-PAY-014 - Upgrade fee total
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-post BR_PAY_014_UpgradeFees:
-  result.success implies
-    result.data.upgradeFees =
-      checkoutContextFor(dto.seatSelectionContextKey).totalUpgradeAmount
-
-
-BR-PAY-015 - Booking total
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-post BR_PAY_015_Total:
-  result.success implies
-    result.data.total = result.data.flightSubtotal +
-      result.data.taxesAndFees +
-      result.data.baggageFees +
-      result.data.upgradeFees
-
-
-BR-PAY-016 - Atomic and idempotent booking creation
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-pre BR_PAY_016_IdempotencyKey:
-  not idempotencyKey.oclIsUndefined() and trim(idempotencyKey) <> ''
-post BR_PAY_016_BookingGraph:
-  result.success implies
-    isCompleteBookingGraph(
-      result.data.bookingId,
-      checkoutContextFor(dto.seatSelectionContextKey)
-    )
-Technical constraints:
-Booking, passenger, emergency-contact, baggage, seat-assignment and payment writes, together with the seat-availability update, must commit in one database transaction.
-Repeating a request with the same idempotency key returns the original outcome and must not create another charge or booking.
-
-
-BR-PAY-017 - Booking confirmation
-context MakePaymentService::makePayment(
-  dto : MakePaymentDto,
-  currentUserId : UUID,
-  idempotencyKey : String
-) : MakePaymentResponseDto
-post BR_PAY_017_Confirmation:
-  result.success implies
-    result.data.status = BookingStatus::CONFIRMED and
-    result.data.confirmationCode.size() = 12 and
-    Booking.allInstances()->one(booking |
-      booking.id = result.data.bookingId and
-      lower(trim(booking.confirmationCode)) =
-        lower(trim(result.data.confirmationCode))) and
-    not result.data.createdAt.oclIsUndefined()
-
-
-BR-PAY-018 - Sensitive payment-data handling
-Raw card numbers and security codes shall not be stored in Booking or
-PaymentInfo records and shall not be returned by
-API-BOOKING-CREATE.
-Technical constraints:
-Raw card data and security codes must not be written to application logs, analytics, URLs or query strings.
-Provider tokens must be encrypted at rest and excluded from default ORM selection and API responses.
-A security code is used only for the immediate authorization attempt and is discarded afterward.
-
-
-BR-PAY-019 - Cancellation-term snapshot
-Every successfully created booking shall own one BookingCancellationTerm that
-captures the applicable policy code, cancellation deadline, refund rate,
-cancellation fee, and currency when the booking is purchased. Later policy
-changes shall not modify that recorded term.
 ~~~

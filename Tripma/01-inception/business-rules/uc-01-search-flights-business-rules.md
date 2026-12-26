@@ -1,0 +1,340 @@
+---
+artifact_type: business-rule-specification
+status: Frozen
+uc_id: UC-01
+uc_name: "Search Flights"
+---
+
+# UC-01: Search Flights
+
+## Business Rules
+
+The following rules are authoritative for Prompt E. OCL is preserved where supplied; technical or non-OCL constraints remain authoritative natural-language requirements.
+
+### OCL Utility Definitions
+
+None.
+
+### Rule Definitions
+
+~~~text
+BR-SEARCH-001 - Valid passenger count
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_001_NonNegative:
+  dto.adults >= 0 and dto.minors >= 0
+pre BR_SEARCH_001_TotalPassengers:
+  let totalPassengers : Integer = dto.adults + dto.minors
+  in
+    totalPassengers > 0
+
+
+BR-SEARCH-002 - Sufficient seating capacity
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_002_CapacityMet:
+  let totalPassengers : Integer = dto.adults + dto.minors
+  in
+    result.departingFlights->forAll(flight | flight.availableSeats >= totalPassengers) and
+    result.arrivingFlights->forAll(flight | flight.availableSeats >= totalPassengers)
+
+
+BR-SEARCH-003 - Flight date boundaries
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_003_DepartingDateRange:
+  result.departingFlights->forAll(flight |
+    isOnLocalDate(flight.date, dto.startDate, dto.fromCity)
+  )
+post BR_SEARCH_003_ReturningDateRange:
+  dto.type = true implies
+    result.arrivingFlights->forAll(flight |
+      isOnLocalDate(flight.date, dto.endDate, dto.toCity)
+    )
+BR-SEARCH-004 - Return-date presence
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_004_EndDateRequired:
+  dto.type = true implies not dto.endDate.oclIsUndefined()
+pre BR_SEARCH_004_EndDateOmittedForOneWay:
+  dto.type = false implies dto.endDate.oclIsUndefined()
+
+
+BR-SEARCH-005 - Returned legs match the trip type
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_005_OnlyWhenRoundTrip:
+  dto.type = false implies
+    result.arrivingFlights->isEmpty()
+post BR_SEARCH_005_TripTypeProjection:
+  result.departingFlights->forAll(flight | flight.type = dto.type) and
+  result.arrivingFlights->forAll(flight | flight.type = dto.type)
+
+
+BR-SEARCH-006 - Flight city matching
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_006_DepartingCities:
+  result.departingFlights->forAll(departingFlight |
+    lower(trim(departingFlight.fromCity)) = lower(trim(dto.fromCity)) and
+    lower(trim(departingFlight.toCity)) = lower(trim(dto.toCity))
+  )
+post BR_SEARCH_006_ReversedCities:
+  result.arrivingFlights->forAll(arrivingFlight |
+    lower(trim(arrivingFlight.fromCity)) = lower(trim(dto.toCity)) and
+    lower(trim(arrivingFlight.toCity)) = lower(trim(dto.fromCity))
+  )
+Technical constraints:
+The response must not silently omit a flight that satisfies every applicable eligibility rule for its leg.
+
+
+BR-SEARCH-007 - Required and well-formed search input
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_007_RequiredInput:
+  not dto.fromCity.oclIsUndefined() and trim(dto.fromCity) <> '' and
+  not dto.toCity.oclIsUndefined() and trim(dto.toCity) <> '' and
+  not dto.startDate.oclIsUndefined() and
+  not dto.adults.oclIsUndefined() and
+  not dto.minors.oclIsUndefined() and
+  not dto.type.oclIsUndefined()
+
+
+BR-SEARCH-008 - Supported cities
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_008_SupportedCities:
+  isSupportedCity(dto.fromCity) and
+  isSupportedCity(dto.toCity)
+
+
+BR-SEARCH-009 - Distinct origin and destination
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_009_DifferentCities:
+  lower(trim(dto.fromCity)) <> lower(trim(dto.toCity))
+
+
+BR-SEARCH-010 - Future departure date
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_010_NoPastFlights:
+  dto.startDate >= todayIn(
+    timeZoneForCity(dto.fromCity)
+  )
+
+
+BR-SEARCH-011 - Valid date sequence for round trips
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_011_ValidReturnDate:
+  dto.type = true implies
+    dto.endDate >= dto.startDate
+
+
+BR-SEARCH-012 - Unaccompanied minor restriction
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_012_AdultRequiredForMinors:
+  dto.minors > 0 implies dto.adults >= 1
+
+
+BR-SEARCH-013 - Maximum passenger limit
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_013_PassengerCap:
+  let totalPassengers : Integer = dto.adults + dto.minors
+  in
+    totalPassengers <= 9
+
+
+BR-SEARCH-014 - Advance booking horizon
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+pre BR_SEARCH_014_MaxFutureStartDate:
+  dto.startDate <= todayIn(
+    timeZoneForCity(dto.fromCity)
+  ) + days(330)
+pre BR_SEARCH_014_MaxFutureEndDate:
+  dto.type = true implies
+    dto.endDate <= todayIn(
+      timeZoneForCity(dto.fromCity)
+    ) + days(330)
+
+
+BR-SEARCH-015 - Price-grid date range
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_015_PriceGridBounds:
+  result.priceGrid->forAll(gridItem |
+    gridItem.departingDate >= dto.startDate - days(3) and
+    gridItem.departingDate <= dto.startDate + days(3) and
+    gridItem.departingDate >= todayIn(timeZoneForCity(dto.fromCity)) and
+    gridItem.departingDate <= todayIn(timeZoneForCity(dto.fromCity)) + days(330) and
+    if dto.type = true then
+      not gridItem.returningDate.oclIsUndefined() and
+      gridItem.returningDate >= dto.endDate - days(3) and
+      gridItem.returningDate <= dto.endDate + days(3) and
+      gridItem.returningDate >= gridItem.departingDate and
+      gridItem.returningDate <= todayIn(timeZoneForCity(dto.fromCity)) + days(330)
+    else
+      gridItem.returningDate.oclIsUndefined()
+    endif
+  )
+
+
+BR-SEARCH-016 - Unique price-grid coordinates
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_016_UniqueGridCoordinates:
+  result.priceGrid->isUnique(gridItem |
+    Tuple {
+      departingDate : Date = gridItem.departingDate,
+      returningDate : Date = gridItem.returningDate
+    }
+  )
+Technical constraints:
+A grid coordinate is present exactly once only when the required eligible flight option or pair exists.
+
+
+BR-SEARCH-017 - Minimum price for each grid coordinate
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_017_MinimumPrice:
+  result.priceGrid->forAll(gridItem |
+    gridItem.minPrice = priceGridMinimum(dto, gridItem)
+  )
+
+
+BR-SEARCH-018 - Price-history date range
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_018_HistoryBounds:
+  let today : Date = todayIn(
+        timeZoneForCity(dto.fromCity)
+      )
+  in
+    result.priceHistory->forAll(historyItem |
+      historyItem.recordedDate < today and
+      historyItem.recordedDate >= today - days(30)
+    )
+
+
+BR-SEARCH-019 - Price-history sequence
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_019_OnePointPerRecordedDate:
+  result.priceHistory->isUnique(historyItem | historyItem.recordedDate)
+post BR_SEARCH_019_ChronologicalOrder:
+  result.priceHistory->size() <= 1 or
+  Sequence{1..result.priceHistory->size() - 1}->forAll(index |
+    result.priceHistory->at(index).recordedDate <
+      result.priceHistory->at(index + 1).recordedDate)
+
+
+BR-SEARCH-020 - Fare history and price rating
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_020_DailyAverage:
+  result.priceHistory->forAll(item |
+    let observations : Set(RoutePriceHistory) =
+      RoutePriceHistory.allInstances()->select(observation |
+        City.allInstances()->exists(origin |
+          origin.id = observation.originCityId and
+          lower(trim(origin.name)) = lower(trim(dto.fromCity))) and
+        City.allInstances()->exists(destination |
+          destination.id = observation.destinationCityId and
+          lower(trim(destination.name)) = lower(trim(dto.toCity))) and
+        observation.currency = result.currency and
+        localDate(
+          observation.recordedAt,
+          timeZoneForCity(dto.fromCity)
+        ) = item.recordedDate)
+    in
+      not observations->isEmpty() and
+      item.averagePrice =
+        observations->collect(observation | observation.price)->sum() /
+        observations->size()
+  )
+post BR_SEARCH_020_PriceRating:
+  result.priceRating = priceRatingFor(
+    result.departingFlights,
+    result.priceHistory
+  )
+post BR_SEARCH_020_PriceRatingAvailability:
+  (result.departingFlights->isEmpty() or result.priceHistory->isEmpty())
+    implies result.priceRating.oclIsUndefined()
+Technical constraints:
+A date without an observation is omitted rather than represented by a fabricated zero value.
+
+
+BR-SEARCH-021 - Monetary currency consistency
+context FlightService::search(
+  dto : SearchDto
+) : SearchResponseDto
+post BR_SEARCH_021_CurrencyDefined:
+  not result.currency.oclIsUndefined() and trim(result.currency) <> ''
+Technical constraints:
+result.currency must be an ISO 4217 currency code.
+Monetary values must be normalized to result.currency through the approved conversion and rounding policy before comparison or aggregation.
+
+
+BR-SEARCH-022 - Active flight filters
+context FlightFilterService::apply(
+  flights : Sequence(FlightDto),
+  filter : FlightFilterDto
+) : Sequence(FlightDto)
+pre BR_SEARCH_022_NonNegativeMaximumPrice:
+  filter.maxTotalPrice.oclIsUndefined() or filter.maxTotalPrice >= 0
+post BR_SEARCH_022_AllActiveFiltersMatch:
+  result->forAll(flight |
+    (filter.maxTotalPrice.oclIsUndefined() or
+      flight.subtotalPrice + flight.taxesAndFees <= filter.maxTotalPrice) and
+    (filter.departureTimeBand.oclIsUndefined() or
+      timeBandIn(
+        flight.date,
+        timeZoneForCity(flight.fromCity)
+      ) = filter.departureTimeBand) and
+    (filter.airlines->isEmpty() or
+      filter.airlines->exists(airline |
+        lower(trim(airline)) = lower(trim(flight.airlineName))
+      )) and
+    (filter.stopCounts->isEmpty() or
+      filter.stopCounts->includes(flight.stopsNumber)) and
+    (filter.seatClasses->isEmpty() or
+      flight.availableSeatClasses->exists(seatClass |
+        filter.seatClasses->includes(seatClass)
+      ))
+  )
+
+
+BR-SEARCH-023 - Filtered result remains a stable subset
+context FlightFilterService::apply(
+  flights : Sequence(FlightDto),
+  filter : FlightFilterDto
+) : Sequence(FlightDto)
+post BR_SEARCH_023_ResultSubset:
+  result->forAll(flight | flights->includes(flight))
+Technical constraints:
+Filtering preserves the input order and does not mutate the original search response; clearing filters restores that response order.
+~~~

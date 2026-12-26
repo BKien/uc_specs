@@ -1,5 +1,5 @@
 ---
-artifact_type: business-use-case-specification
+artifact_type: use-case-specification
 status: Frozen
 uc_id: UC-08
 uc_name: "Sign In"
@@ -36,63 +36,61 @@ The visitor initiates sign-in from the Tripma navbar.
 ### Pre-Condition(s)
 
 PRE-1: The Tripma authentication experience is available.
-
 PRE-2: Tripma can accept an authentication request.
 
 ### Post-Condition(s)
 
 POST-1: When sign-in succeeds, an authenticated Tripma session is available to subsequent experiences.
-
 POST-2: When sign-in cannot be completed, no authenticated session is created and Tripma reports the outcome.
 
 ### Basic Flow
 
-1. The visitor initiates sign-in from the Tripma navbar.
-2. Tripma presents the sign-in experience.
-3. The visitor supplies the requested account information.
-4. Tripma evaluates the supplied information according to the Business Rules.
-5. The visitor submits the sign-in request.
-6. Tripma sends the request through API-AUTH-SIGNIN.
-7. The authentication service evaluates the request according to the Business Rules.
-8. The authentication service establishes an authenticated session.
-9. API-AUTH-SIGNIN returns the sign-in outcome.
-10. Tripma closes the sign-in experience and continues from the initiating context.
+Flow ID: BF-1
+
+BF-1.1: The visitor initiates sign-in from the Tripma navbar.
+BF-1.2: Tripma presents the sign-in experience.
+BF-1.3: The visitor supplies the requested account information.
+BF-1.4: Tripma evaluates the supplied information.
+BF-1.5: The visitor submits the sign-in request.
+BF-1.6: Tripma sends the request through API-AUTH-SIGNIN.
+BF-1.7: The authentication service evaluates the request.
+BF-1.8: The authentication service establishes an authenticated session.
+BF-1.9: API-AUTH-SIGNIN returns the sign-in outcome.
+BF-1.10: Tripma closes the sign-in experience and continues from the initiating context.
 
 ### Alternative Flow
 
 AF-1: Close sign-in
 
-3a: The visitor closes the sign-in experience before submitting.
-
-3b: Tripma returns to the initiating context without creating a session.
+3a : The visitor closes the sign-in experience before submitting.
+3b : Tripma returns to the initiating context without creating a session.
 
 ### Exception Flow
 
 EF-1: Sign-in information requires attention
 
-4a: If the supplied information cannot be accepted, Tripma identifies the affected input and does not submit the request.
+4a : If the supplied information cannot be accepted, Tripma identifies the affected input and does not submit the request.
 
 EF-2: Credentials are not accepted
 
-7a: If the submitted credentials cannot authenticate an account, API-AUTH-SIGNIN returns the corresponding outcome.
-
-7b: Tripma preserves the usable sign-in state and permits another attempt.
+7a : If the submitted credentials cannot authenticate an account, API-AUTH-SIGNIN returns the corresponding outcome.
+7b : Tripma preserves the usable sign-in state and permits another attempt.
 
 EF-3: Request cannot be completed
 
-6a: If Tripma cannot complete the request because of a technical failure, it presents a retryable error state.
+6a : If Tripma cannot complete the request because of a technical failure, it presents a retryable error state.
 
 ### Related UI
 
-Navbar sign-in entry; Tripma authentication experience
+- Shared authentication modal & navbar chrome (`1163:422` `'Sign up for Tripma'` modal tokens & `'Sign in'` navbar entry; see dataset `design_limitations`).
 
 ### Related API IDs
 
-API-AUTH-SIGNIN
+API-AUTH-SIGNIN.
 
 ### Notes
 
-Scope clarification: UC-08 authenticates an existing Tripma account and establishes its session. Account registration remains assigned to UC-07. Booking and payment behavior remain outside this use case.
+Scope clarification: This use case authenticates an existing Tripma account through `API-AUTH-SIGNIN`. Frontend stores non-sensitive display metadata (`{ user, expiresAt }` in `sessionStorage` / `localStorage`) so authenticated UI views (`Navbar` signed-in state, `UC-05`, `UC-12`) persist cleanly across reloads without requiring a separate `/api/auth/me` endpoint, and clears that UI state on HTTP 401 or client-side sign out. No separate Sign In modal frame exists in the Figma file, so build the sign-in modal using the shared modal container, typography, input, and button tokens from `1163:422` paired with the `email` and `password` fields of `API-AUTH-SIGNIN` (`callbackUrl` and `csrfToken` are optional client fields). Social login buttons (`Continue with Google/Apple/Facebook`), registration (`UC-07`), and background homepage content remain outside `UC-08` or design-only.
 
 ## UML Model
 
@@ -161,109 +159,4 @@ SignInService ..> User
 SignInService ..> PasswordHasher
 
 @enduml
-~~~
-
-## Business Rules
-
-The following rules are authoritative for Prompt E. OCL is preserved where applicable; technical or non-OCL constraints remain authoritative natural-language requirements.
-
-~~~text
-BR-SIGNIN-001 - Required credential input
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-pre BR_SIGNIN_001_Required:
-  not dto.email.oclIsUndefined() and trim(dto.email) <> '' and
-  not dto.password.oclIsUndefined() and trim(dto.password) <> ''
-
-
-BR-SIGNIN-002 - Accepted credential email
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-pre BR_SIGNIN_002_Email:
-  isEmail(normalizeEmail(dto.email))
-
-
-BR-SIGNIN-003 - Credential password length
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-pre BR_SIGNIN_003_PasswordLength:
-  dto.password.size() >= 8
-
-
-BR-SIGNIN-004 - Credential authentication
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-post BR_SIGNIN_004_Outcome:
-  result.success implies
-    User.allInstances()->exists(user |
-      normalizeEmail(user.email) = normalizeEmail(dto.email) and
-      matches(dto.password, user.passwordHash))
-
-
-BR-SIGNIN-005 - Credential rejection
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-post BR_SIGNIN_005_Rejection:
-  not User.allInstances()->exists(user |
-    normalizeEmail(user.email) = normalizeEmail(dto.email) and
-    matches(dto.password, user.passwordHash))
-  implies
-    not result.success and result.data.oclIsUndefined()
-
-
-BR-SIGNIN-006 - Authenticated account identity
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-post BR_SIGNIN_006_User:
-  result.success implies
-    User.allInstances()->one(user |
-      user.id = result.data.user.id and
-      normalizeEmail(user.email) = normalizeEmail(dto.email))
-
-
-BR-SIGNIN-007 - JWT claims
-context SignInService::createJwt(
-  user : User
-) : JwtClaimsDto
-post BR_SIGNIN_007_Claims:
-  result.userId = user.id and
-  result.email = user.email and
-  result.username = user.username and
-  result.issuedAt <= result.expiresAt
-
-
-BR-SIGNIN-008 - Session projection
-context SignInService::createSession(
-  token : JwtClaimsDto
-) : SessionDto
-post BR_SIGNIN_008_Session:
-  result.expiresAt = token.expiresAt
-
-
-BR-SIGNIN-009 - Sign-in response
-context SignInService::signIn(
-  dto : SignInDto
-) : SignInResponseDto
-post BR_SIGNIN_009_Response:
-  result.success implies
-    not result.data.oclIsUndefined() and
-    not result.data.session.expiresAt.oclIsUndefined() and
-    User.allInstances()->one(user |
-      user.id = result.data.user.id and
-      user.email = result.data.user.email and
-      user.username = result.data.user.username)
-
-
-BR-SIGNIN-010 - Sensitive authentication data
-Passwords, password hashes and JWT contents shall not be
-returned in the API-AUTH-SIGNIN response.
-Technical constraints:
-Authentication secrets and tokens must not appear in URLs, analytics, traces or application logs.
-The session token is transmitted only through a Secure, HttpOnly cookie with an appropriate SameSite policy.
 ~~~
